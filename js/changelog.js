@@ -1,8 +1,13 @@
-// What the in-app "what changed" note shows after an update. Per release, a
+// What the in-app "what changed" notes show (after a new version, and on demand in Setup). Per release, a
 // few lines, one emoji + one short sentence per feature — glanceable, not
 // exhaustive (the detailed notes live on the GitHub release). Both languages.
 export const CHANGELOG = {
   en: {
+    '1.40.0': [
+      '🧹 No more update button or “new version ready” banner: you simply get the latest version when you open the app.',
+      '📝 Setup → About → What’s new lists the recent changes whenever you like.',
+      '💌 Sharing your progress or inviting a friend now links to the install guide.',
+    ],
     '1.39.1': [
       '🗣️ Onboarding questions now display in your selected language.',
     ],
@@ -165,6 +170,11 @@ export const CHANGELOG = {
     '1.8.1': ['🔔 More reliable background reminders.'],
   },
   fr: {
+    '1.40.0': [
+      '🧹 Plus de bouton de mise à jour ni de bandeau « nouvelle version prête » : tu as simplement la dernière version en ouvrant l’appli.',
+      '📝 Réglages → À propos → Nouveautés liste les changements récents quand tu veux.',
+      '💌 Partager tes progrès ou inviter un ami renvoie maintenant vers la page de bienvenue.',
+    ],
     '1.39.1': [
       '🗣️ Les questions de démarrage s’affichent dans la langue choisie.',
     ],
@@ -347,4 +357,10 @@ export function versionsSince(from, to, lang) {
     .sort(compareVersions).reverse();
   if (!known.includes(to)) known.unshift(to);
   return known.map((v) => ({ v, lines: notes[v] || CHANGELOG.en[v] || [] }));
+}
+
+// The `n` latest releases up to and including `to`, newest first: the
+// "What's new" list in Setup.
+export function recentVersions(to, lang, n) {
+  return versionsSince('', to, lang).slice(0, n);
 }

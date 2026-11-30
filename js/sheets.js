@@ -447,24 +447,34 @@ export function openConfirmSheet({ title, body, confirmLabel, onConfirm }) {
   $('[data-confirm]', el).addEventListener('click', () => { closeSheet(); onConfirm(); });
 }
 
-// Shown once right after the app applies an update (a fresh reload landed on
-// a newer version). `note` is the changelog line for that version, if any.
-// `notes` is [{v, lines}] newest first — every release since the last one
-// seen, so skipping versions loses nothing. onClose(dontShowAgain) fires
-// however the sheet is dismissed (button or backdrop).
-export function openUpdateSheet(version, notes, onClose) {
-  const many = notes.length > 1;
-  const list = notes.map((n) => `${many ? `<h3>${t('version', { v: esc(n.v) })}</h3>` : ''}
+// The "what changed" notes. `notes` is [{v, lines}] newest first.
+const notesHtml = (notes, headings) => notes.map((n) => `${headings ? `<h3>${t('version', { v: esc(n.v) })}</h3>` : ''}
     <ul>${(n.lines.length ? n.lines : [t('updatedGeneric')]).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`).join('');
+
+// Shown once on the first opening of a newer version, with every release
+// since the last one seen, so skipping versions loses nothing.
+// onClose(dontShowAgain) fires however the sheet is dismissed (button or backdrop).
+export function openUpdateSheet(version, notes, onClose) {
   let el = null;
   const read = () => onClose(!!(el && $('[data-dontshow]', el).checked));
   el = openSheet(`
     <h2>🎉 ${t('updatedTitle', { v: esc(version) })}</h2>
-    <div class="notes">${list}</div>
+    <div class="notes">${notesHtml(notes, notes.length > 1)}</div>
     <label class="dontshow"><input type="checkbox" data-dontshow>${t('dontShowAgain')}</label>
     <div class="btnrow"><button class="btn primary wide" data-close>${t('close')}</button></div>`, read);
   el.classList.add('update');
   $('[data-close]', el).addEventListener('click', () => { read(); closeSheet(); });
+}
+
+// The same notes on demand (Setup → About): the latest releases, whenever asked.
+export function openChangesSheet(notes) {
+  const el = openSheet(`
+    <h2>📝 ${t('whatsNewTitle')}</h2>
+    <div class="notes">${notesHtml(notes, true)}</div>
+    <p class="hint center" style="margin-top:10px">${t('releaseNotesNote')} <a class="muted" href="https://github.com/Purgator/Momen2m/releases" target="_blank" rel="noopener">${t('releaseNotesLink')}</a></p>
+    <div class="btnrow"><button class="btn primary wide" data-close>${t('close')}</button></div>`);
+  el.classList.add('update');
+  $('[data-close]', el).addEventListener('click', closeSheet);
 }
 
 // Reset needs a stronger, more deliberate choice than a single OK button: the

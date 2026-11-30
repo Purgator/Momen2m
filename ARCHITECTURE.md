@@ -90,7 +90,7 @@ confirm — never loses points, snapshots to recovery first.
 `toggleRow` — which gives its first input/select the row label as
 `aria-label` —, `sw`, `sel`, `slotRow`, `habitName`, `slotsText`…),
 `js/sheets.js` (every non-quest sheet: habit, quick, template, explain,
-badge, pause, boost, confirm, update, reset, recap, upcoming) and `js/ui.js`
+badge, pause, boost, confirm, update note, what's new, reset, recap, upcoming) and `js/ui.js`
 (the pure string-returning renderers `renderLive` / `renderProgress` /
 `renderMoments` / `renderSetup` / `renderOnboarding`, `tabbar`, `diffHtml`,
 `a11y()`), which re-exports the other five so `import * as U from './ui.js'`

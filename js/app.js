@@ -8,8 +8,7 @@ import { PRESETS } from './presets.js';
 import * as E from './engine.js';
 import * as N from './notify.js';
 import * as U from './ui.js';
-import { initUpdates, applyUpdate, checkForUpdate } from './update.js';
-import { versionsSince } from './changelog.js';
+import { versionsSince, recentVersions } from './changelog.js';
 import { defaultAnswers, proposeMoments, QUESTIONS, clampCount } from './setup.js';
 import { dayKey, addDays, at, nowHM, minutesToHM, parseHM, fmtDuration, fmtClock, fmtDay, fmtDateTime, fileStamp, weekday } from './time.js';
 import * as AutoImport from './autobackup.js';
@@ -47,8 +46,6 @@ let renderedDay = '';
 let lastCurrentKey = '';
 let dirty = true;
 let installPrompt = null;
-let updateReady = false;
-let checkingUpdate = false;
 let badgePage = 0;
 // First-run questionnaire state: answers, the proposals computed from them,
 // which presets are picked, and whether a re-run already saved a recovery
@@ -97,7 +94,7 @@ function render(now = Date.now()) {
     app.innerHTML = U.renderMoments({ needsBackup: needsBackup() });
   } else if (view === 'setup') {
     app.innerHTML = U.renderSetup({
-      version: VERSION, updateReady, checkingUpdate, canInstall: !!installPrompt, isIosBrowser,
+      version: VERSION, canInstall: !!installPrompt, isIosBrowser,
       needsBackup: needsBackup(), recovery: getRecoverySnapshot(), canAutoImport: AutoImport.supported,
       push: Push.supported() ? { ...Push.info(), caveat: Push.caveat() } : null,
     });
@@ -117,7 +114,7 @@ function render(now = Date.now()) {
     fresh.clear();
     const tmrw = addDays(dayKey(new Date(now)), 1);
     app.innerHTML = U.renderLive(occs, now, {
-      updateReady, recovery: state.habits.length ? null : getRecoverySnapshot(), expanded,
+      recovery: state.habits.length ? null : getRecoverySnapshot(), expanded,
       tomorrow: state.habits.filter((h) => h.once === tmrw && h.enabled !== false),
     });
     const cur = E.currentOf(occs);
@@ -441,7 +438,15 @@ function checkRoughPatch(now) {
 
 // ---- sharing -------------------------------------------------------------------
 const APP_URL = 'https://purgator.github.io/Momen2m/';
-const WELCOME_URL = APP_URL + 'bienvenue.html';
+// What a share points to: a page that explains the app and how to install it
+// to someone who has never seen it, in the sharer's language. French has the
+// welcome page; the others get the plain install guide of the GitHub page.
+// (A quest link stays on APP_URL: it has to open the app itself.)
+const INTRO_URL = {
+  fr: APP_URL + 'bienvenue.html',
+  en: 'https://github.com/Purgator/Momen2m#-install-2-minutes-no-technical-skills-needed',
+};
+const introUrl = () => INTRO_URL[getLang()] || INTRO_URL.en;
 
 async function shareProgress(badge) {
   const now = Date.now();
@@ -468,7 +473,7 @@ async function shareProgress(badge) {
       dark: !matchMedia('(prefers-color-scheme: light)').matches,
     });
   } catch (err) { console.warn('share card failed', err); }
-  const res = await share({ text, url: APP_URL, canvas, fileName: badge ? 'momen2m-badge-' + badge.id + '.png' : 'momen2m-progress.png' });
+  const res = await share({ text, url: introUrl(), canvas, fileName: badge ? 'momen2m-badge-' + badge.id + '.png' : 'momen2m-progress.png' });
   if (res === 'cancelled' || res === false) { if (res === false) U.toast(t('shareFailed'), 'bad'); return; }
   state.game.shares = (state.game.shares || 0) + 1; save();
   U.toast(t(res === 'shared' ? 'shared' : res === 'copied' ? 'sharedCopied' : 'sharedDownloaded'), 'good', { ms: 3500 });
@@ -477,15 +482,7 @@ async function shareProgress(badge) {
 }
 
 async function shareApp() {
-  const res = await share({ text: t('inviteText'), url: APP_URL });
-  if (res === 'shared' || res === 'copied') U.toast(t(res === 'shared' ? 'shared' : 'sharedCopied'), 'good');
-  else if (res === false) U.toast(t('shareFailed'), 'bad');
-}
-
-// The French welcome page (bienvenue.html): a warm intro with install steps,
-// meant for someone who has never heard of the app.
-async function shareWelcome() {
-  const res = await share({ text: t('welcomeText'), url: WELCOME_URL });
+  const res = await share({ text: t('inviteText'), url: introUrl() });
   if (res === 'shared' || res === 'copied') U.toast(t(res === 'shared' ? 'shared' : 'sharedCopied'), 'good');
   else if (res === false) U.toast(t('shareFailed'), 'bad');
 }
@@ -683,7 +680,6 @@ const SHELL_ACTIONS = {
   },
   'share-progress': () => { shareProgress(); },
   'share-app': () => { shareApp(); },
-  'share-welcome': () => { shareWelcome(); },
   'greet-dismiss': () => { state.game.greeting = null; save(); N.feedback('tap'); refresh(); },
   'pause-info': (btn, now) => {
     N.feedback('tap');
@@ -956,21 +952,7 @@ const SETUP_ACTIONS = {
       },
     });
   },
-  'check-update': () => {
-    if (checkingUpdate) return;
-    checkingUpdate = true;
-    render();
-    checkForUpdate(true).then((has) => {
-      checkingUpdate = false;
-      updateReady = has;
-      // A real update was found: the same background listener that would
-      // announce it in the live view already showed the "update ready"
-      // toast with its own action button, so don't repeat it here.
-      if (!has) U.toast(t('upToDate'), 'good');
-      render();
-    });
-  },
-  'apply-update': () => { if (!applyUpdate()) location.reload(); },
+  'whats-new': () => { U.openChangesSheet(recentVersions(VERSION, getLang(), 8)); },
   'install': () => {
     if (installPrompt) { installPrompt.prompt(); installPrompt.userChoice.then(() => { installPrompt = null; render(); }); }
   },
@@ -1123,24 +1105,27 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// ---- install & updates ------------------------------------------------------------------
+// ---- install & service worker ------------------------------------------------------------------
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (view !== 'live') render(); });
 addEventListener('appinstalled', () => { installPrompt = null; if (view !== 'live') render(); });
 
-initUpdates(() => {
-  updateReady = true;
-  U.toast(t('updateAvailable'), '', { action: { label: t('updateNow'), fn: applyUpdate }, ms: 8000 });
-  if (view === 'live') { dirty = true; frame(); } else render();
-});
+// The service worker gives the offline copy and the notifications. A newer
+// one installs itself in the background and serves the next opening, as for
+// any website: nothing to check, announce or apply from here.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then((r) => {
+    N.setRegistration(r);
+    Push.setRegistration(r);
+  }).catch(() => { /* e.g. file:// or private mode */ });
+}
 
 // ---- boot -------------------------------------------------------------------------------
 history.replaceState({ view }, ''); // the base entry: back from a tab returns here
 startTicker();
 if (view !== 'live') render();
 
-// This boot landed on a different version than the last one (the service
-// worker applied an update, in the background or via "Update now", and
-// reloaded): say so once, then forget the old version.
+// This boot landed on a newer version than the last one: say what changed
+// once, then forget the old version.
 if (state.lastSeenVersion && state.lastSeenVersion !== VERSION && !pendingQuest) { // a shared quest has the stage; the note waits for the next boot
   if (state.settings.updateSummaries) {
     const notes = versionsSince(state.lastSeenVersion, VERSION, getLang());

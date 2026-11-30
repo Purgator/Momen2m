@@ -1,5 +1,7 @@
 // Momen2m service worker: offline app shell + versioned cache + notification clicks.
-// VERSION is bumped by tools/bump.js; a changed file is what triggers an update.
+// VERSION is bumped by tools/bump.js. Like any website, the app is simply the
+// latest copy the browser has fetched: a changed sw.js is installed in the
+// background and serves the next opening. There is no update flow in the app.
 const VERSION = '1.39.1';
 // Optional push relay settings (relay.config.js is deployment-specific and may be empty/missing).
 try { importScripts('relay.config.js'); } catch { /* no relay for this copy */ }
@@ -26,7 +28,6 @@ const ASSETS = [
   './js/emoji.js',
   './js/presets.js',
   './js/notify.js',
-  './js/update.js',
   './js/changelog.js',
   './js/setup.js',
   './js/fsstore.js',
@@ -55,7 +56,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) =>
       Promise.all(ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' })).catch(() => null)))
-    )
+    ).then(() => self.skipWaiting()) // take over once cached; the open page keeps running what it loaded
   );
 });
 
@@ -65,10 +66,6 @@ self.addEventListener('activate', (event) => {
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
-});
-
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {

@@ -501,6 +501,7 @@ globalThis.window = globalThis;
     assert.ok(C.versionsSince('1.8.4', '1.9.0', 'fr')[0].lines[0].startsWith('🔄'), 'lines come in the asked language');
     assert.deepStrictEqual(C.versionsSince('1.9.0', '9.9.9', 'en')[0], { v: '9.9.9', lines: [] }, 'an unknown release is still listed');
     assert.ok(C.compareVersions('1.10.0', '1.9.0') > 0, 'semver compare, not string compare');
+    assert.deepStrictEqual(C.recentVersions('1.9.0', 'en', 3).map((x) => x.v), ['1.9.0', '1.8.4', '1.8.3'], 'what\'s new: the latest releases, newest first');
     const slots = [{ start: '08:00', end: '09:00' }];
     assert.strictEqual(SU.reviewStatus(null, true, slots), 'new');
     assert.strictEqual(SU.reviewStatus(null, false, slots), null);

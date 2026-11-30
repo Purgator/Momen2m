@@ -54,7 +54,8 @@ prints well too.
 - **A Progress tab** with your level and rank, a 7-day chart, success rate, per-moment
   scores, 17 badges to earn (with progress towards the locked ones), tips computed from
   your own history, and one-tap sharing: a generated progress card (image + text) for
-  the share sheet, or an invitation link for a friend.
+  the share sheet, or an invitation for a friend. Both link to a page that explains the
+  app and how to install it: the welcome page in French, the install guide below otherwise.
 - **Feedback that lands.** Each completion gets points plus a word of praise, combos
   ("3 in a row!"), a perfect-day cheer, a level-up fanfare with a burst of stars, and
   badge unlocks announced as they happen — sound and vibration included, all optional.
@@ -65,7 +66,7 @@ prints well too.
   alarm) — critical moments can always be strong. Play the sound in-app (media volume),
   through the system notification (notification volume), or both. Vibration either
   follows the tone or has its own pattern; the pattern is kept even while it's synced.
-- **Works offline**, stores everything on your device, updates itself silently.
+- **Works offline**, stores everything on your device, always opens on the latest version.
 - **Light on the battery**: no framework, no background polling, one tiny timer that goes
   to sleep when the app is not on screen.
 
@@ -107,8 +108,8 @@ home-screen icon.
   either way: missed moments are marked and points settled.
 - **Everything stays on your phone.** There is no server and no account. Use
   *Setup → Data → Export* to save a backup file, and *Import* to restore it on another device.
-- **Updates are automatic.** A new version is fetched in the background and applied the
-  next time you leave the app. *Setup → About → Check for updates* forces a check.
+- **Nothing to update.** Momen2m is a web app: like any website, you get the latest
+  version when you open it. *Setup → About → What's new* lists the recent changes.
 - You can restart the guided setup at any time from *Setup → About*.
 
 ## Sounds, vibration and the "alarm channel"
@@ -210,10 +211,10 @@ The whole app weighs about 60 KB uncompressed.
 ```
 index.html            app shell
 manifest.webmanifest  PWA manifest
-sw.js                 service worker: offline cache, versioned, silent updates
+sw.js                 service worker: offline cache, versioned
 version.js            single source of truth for the version shown in the app
 css/app.css           styles (dark first, light via prefers-color-scheme)
-js/app.js             controller: tick loop, event delegation, install and update flow
+js/app.js             controller: tick loop, event delegation, install, service worker registration
 js/ui.js              rendering (template strings), bottom sheets, toasts
 js/engine.js          occurrences, statuses, misses, scoring, streaks
 js/store.js           localStorage persistence, export/import
@@ -223,7 +224,7 @@ js/diff.js            what an import or restore would add / remove / change
 js/autobackup.js      remembered backup folder: direct export, newest-backup scan
 js/fsstore.js         persists the folder handle in IndexedDB
 js/notify.js          Notification API via the service worker, sound and vibration
-js/update.js          service worker registration and update handling
+js/changelog.js       the "what's new" lines of each release
 js/i18n.js            English and French strings
 js/emoji.js           keyword → emoji suggestions (EN + FR)
 js/presets.js         suggested moments
@@ -259,8 +260,8 @@ combos) and notification options.
    node tools/bump.js 1.1.0
    ```
 2. Commit, tag and push. GitHub Pages serves the `main` branch, so pushing **is** deploying.
-   Installed apps pick the new service worker up within a day, or immediately via
-   *Check for updates*.
+   An installed app fetches the new service worker the next time it is opened, and
+   runs the new version from the opening after that.
 3. Build the downloadable zip and attach it to a GitHub release:
    ```bash
    npm run package

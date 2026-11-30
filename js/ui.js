@@ -112,9 +112,6 @@ export function renderLive(occs, now, opts) {
   const cur = currentOf(occs);
 
   let body = '';
-  if (opts.updateReady) {
-    body += `<div class="banner"><span>${t('updateAvailable')}</span><button class="btn small primary" data-action="apply-update">${t('updateNow')}</button></div>`;
-  }
   if (boostActive(now)) {
     body += `<div class="banner boost" data-action="explain" data-topic="today"><span>⚡ ${t('boostBanner', { until: fmtClock(state.game.boostUntil) })}</span></div>`;
   }
@@ -316,7 +313,6 @@ export function renderProgress(s, now, page = 0) {
         <div class="btnrow" style="margin-top:12px">
           <button class="btn primary" data-action="share-progress">📤 ${t('shareProgress')}</button>
           <button class="btn" data-action="share-app">💌 ${t('inviteFriend')}</button>
-          ${getLang() === 'fr' ? `<button class="btn" data-action="share-welcome">📄 ${t('shareWelcome')}</button>` : ''}
         </div>
       </div>
     </div>
@@ -475,9 +471,7 @@ export function renderSetup(opts) {
     <div class="section">
       <h2>${t('about')}</h2>
       <div class="card">
-        ${toggleRow(`<span data-action="version-tap">${t('version', { v: esc(opts.version) })}</span>`, opts.checkingUpdate ? t('checkingUpdate') : opts.updateReady ? t('updateAvailable') : '', opts.updateReady
-          ? `<button class="btn small primary" data-action="apply-update">${t('updateNow')}</button>`
-          : `<button class="btn small" data-action="check-update" ${opts.checkingUpdate ? 'disabled' : ''}>${opts.checkingUpdate ? '<span class="spinner"></span>' : ''}${t('checkUpdate')}</button>`)}
+        ${toggleRow(`<span data-action="version-tap">${t('version', { v: esc(opts.version) })}</span>`, '', `<button class="btn small" data-action="whats-new">📝 ${t('whatsNew')}</button>`)}
         ${toggleRow(t('updateSummaries'), t('updateSummariesHint'), sw('updateSummaries', s.updateSummaries))}
         ${toggleRow('🗺️ ' + t('agSetting'), t('agSettingHint'), sw('agenda', s.agenda !== false))}
         ${state.game.shopUnlocked ? toggleRow('🎁 ' + t('shopSetting'), t('shopSettingHint'), sw('shop', s.shop === true)) : ''}
