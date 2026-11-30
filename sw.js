@@ -2,7 +2,7 @@
 // VERSION is bumped by tools/bump.js. Like any website, the app is simply the
 // latest copy the browser has fetched: a changed sw.js is installed in the
 // background and serves the next opening. There is no update flow in the app.
-const VERSION = '1.39.1';
+const VERSION = '1.40.0';
 // Optional push relay settings (relay.config.js is deployment-specific and may be empty/missing).
 try { importScripts('relay.config.js'); } catch { /* no relay for this copy */ }
 const CACHE = 'momen2m-' + VERSION;
